@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0b10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <title>hateable memory — 3D Verification &amp; Ammu Chat Studio</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-mobile-view="studio">
+  <header class="topbar">
+    <div class="brand">
+      <button type="button" class="burger-btn" id="burgerBtn" aria-label="Open navigation menu" aria-expanded="false">☰</button>
+      <span class="brand-dot"></span>
+      <h1>hateable memory</h1>
+      <span class="badge">3D + Ammu Chat Studio</span>
+      <span class="mobile-view-badge" id="mobileViewBadge">3D Studio</span>
+    </div>
+
+    <div class="mobile-top-actions">
+      <button type="button" class="mini-btn hook-btn" id="mobQuickHookBtn" title="Hook Termux / Server IP">🔌 IP</button>
+      <button type="button" class="mini-btn" id="mobQuickChatBtn" title="Open Ammu Chat">💬</button>
+    </div>
+
+    <div class="controls-row">
+      <div class="seg-group" role="group" aria-label="Model version">
+        <button class="seg-btn active" data-model="enhanced" id="btn-enhanced">Enhanced (mu.blend)</button>
+        <button class="seg-btn" data-model="original" id="btn-original">Original (Backup)</button>
+      </div>
+
+      <div class="seg-group" role="group" aria-label="Studio controls">
+        <button class="seg-btn active" id="btn-bg-toggle">BG: Room</button>
+        <button class="seg-btn active" id="btn-props-toggle">3D Props: On</button>
+        <button class="seg-btn active" id="btn-chat-toggle">💬 Chat</button>
+        <button class="seg-btn" id="btn-ref-toggle">Reference: On</button>
+        <button class="seg-btn" id="btn-speak">Speak: Off</button>
+        <button class="seg-btn" id="btn-turntable">Turntable: Off</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="burgerBackdrop" class="burger-backdrop hidden"></div>
+  <nav id="burgerDrawer" class="burger-drawer" aria-label="Main Menu">
+    <div class="drawer-head">
+      <div class="drawer-brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="drawer-title">hateable memory</div>
+          <div class="drawer-sub">Cyber Demon Studio · Mobile</div>
+        </div>
+      </div>
+      <button type="button" class="mini-btn" id="burgerCloseBtn" aria-label="Close menu">✕</button>
+    </div>
+
+    <div class="drawer-section-label">Sections</div>
+    <div class="drawer-nav">
+      <button type="button" class="drawer-item active" data-nav="studio"><span>🧬</span><span>3D Avatar Studio</span></button>
+      <button type="button" class="drawer-item" data-nav="chat"><span>💬</span><span>Ammu Chat &amp; Voice</span></button>
+      <button type="button" class="drawer-item" data-nav="expressions"><span>🎭</span><span>Facial Expressions</span></button>
+      <button type="button" class="drawer-item" data-nav="animations"><span>💃</span><span>Animations &amp; Physics</span></button>
+      <button type="button" class="drawer-item" data-nav="ops"><span>🛠</span><span>Status &amp; Ops</span></button>
+      <button type="button" class="drawer-item" data-nav="ref"><span>🖼</span><span>Reference Target</span></button>
+    </div>
+
+    <div class="drawer-section-label">Quick Studio Controls</div>
+    <div class="drawer-quick-grid">
+      <button type="button" class="drawer-toggle" id="drawerHookIpBtn">🔌 Hook Termux / Server IP</button>
+      <button type="button" class="drawer-toggle" id="drawerModelToggle">🧬 Model: Enhanced</button>
+      <button type="button" class="drawer-toggle" id="drawerBgToggle">🏠 BG: Room</button>
+      <button type="button" class="drawer-toggle" id="drawerPropsToggle">🪑 3D Props: On</button>
+      <button type="button" class="drawer-toggle" id="drawerTurntableToggle">🔄 Turntable: Off</button>
+      <button type="button" class="drawer-toggle" id="drawerResetCam">🎯 Reset Camera</button>
+    </div>
+  </nav>
+
+  <main class="workspace">
+    <section class="viewport-pane" id="viewport-pane">
+      <canvas id="gl-canvas"></canvas>
+
+      <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+        <div id="loading-text">Loading mu_rigged.glb...</div>
+      </div>
+
+      <div class="hud-top-left">
+        <div class="stat-pill" id="stat-mesh">Mesh: —</div>
+        <div class="stat-pill" id="stat-tex">Renderer: —</div>
+        <div class="stat-pill" id="stat-fps">FPS: —</div>
+      </div>
+
+      <div class="mobile-dock-bar" id="mobile-dock-bar">
+        <button type="button" class="mob-pill" id="btn-toggle-expr-dock">🎭 Faces</button>
+        <button type="button" class="mob-pill" id="btn-toggle-anim-dock">💃 Poses</button>
+        <button type="button" class="mob-pill" id="btn-reset-cam">🎯 Reset</button>
+      </div>
+
+      <aside class="expr-dock" id="expr-dock">
+        <div class="expr-dock-header">
+          <span>Expressions</span>
+          <span class="expr-badge" id="expr-active-label">Neutral</span>
+        </div>
+
+        <div class="expr-grid">
+          <button class="expr-btn active" data-expr="0" data-name="neutral">Neutral</button>
+          <button class="expr-btn" data-expr="1" data-name="happy">Happy</button>
+          <button class="expr-btn" data-expr="2" data-name="moaning">Moaning</button>
+          <button class="expr-btn" data-expr="3" data-name="cute">Cute</button>
+          <button class="expr-btn" data-expr="4" data-name="sad">Sad</button>
+          <button class="expr-btn" data-expr="5" data-name="angry">Angry</button>
+          <button class="expr-btn" data-expr="6" data-name="surprised">Surprised</button>
+          <button class="expr-btn" data-expr="7" data-name="wink">Wink</button>
+          <button class="expr-btn" data-expr="8" data-name="smug">Smug</button>
+          <button class="expr-btn" data-expr="9" data-name="shy">Shy</button>
+          <button class="expr-btn" data-expr="10" data-name="love">Love</button>
+          <button class="expr-btn" data-expr="11" data-name="sleepy">Sleepy</button>
+          <button class="expr-btn" data-expr="12" data-name="playful">Playful</button>
+          <button class="expr-btn" data-expr="13" data-name="crying">Crying</button>
+          <button class="expr-btn" data-expr="14" data-name="yandere">Yandere</button>
+        </div>
+
+        <div class="expr-slider-row">
+          <label for="expr-intensity">
+            <span>Intensity</span>
+            <span id="expr-intensity-val">100%</span>
+          </label>
+          <input type="range" id="expr-intensity" min="0" max="100" value="100" />
+        </div>
+
+        <div class="speak-row">
+          <button class="speak-btn" id="btn-speak-dock">Speak Animation: Off</button>
+          <div class="viseme-pill" id="viseme-status">Mouth: Rest</div>
+        </div>
+      </aside>
+
+      <aside class="anim-dock" id="anim-dock">
+        <div class="expr-dock-header">
+          <span>Animations</span>
+          <span class="anim-badge" id="anim-active-label">Rest</span>
+        </div>
+
+        <div class="anim-list" id="anim-list">
+          <button class="anim-btn active" data-anim="-1" data-pose="rest">Rest (A-Pose)</button>
+          <button class="anim-btn" id="btn-roam-room" data-anim="-1" data-pose="roam">🚶 Roam Room</button>
+          <button class="anim-btn" data-anim="-1" data-pose="sit_bed">🛏 Sit on Bed</button>
+          <button class="anim-btn" data-anim="-1" data-pose="lean_bed">🛋 Lean on Bed</button>
+          <button class="anim-btn" data-anim="-1" data-pose="sleep_bed">😴 Nap on Bed</button>
+          <button class="anim-btn" data-anim="-1" data-pose="work_pc">💻 Work at Computer</button>
+          <button class="anim-btn" data-anim="-1" data-pose="lounge_chair">🎮 Lounge &amp; Game</button>
+          <button class="anim-btn" data-anim="-1" data-pose="wave">👋 Wave Hello</button>
+          <button class="anim-btn" data-anim="-1" data-pose="heart">🫶 Heart Pose</button>
+          <button class="anim-btn" data-anim="-1" data-pose="idol_dance">💃 Idol Sway</button>
+          <button class="anim-btn" data-anim="-1" data-pose="stretch">🤸 Cute Stretch</button>
+          <button class="anim-btn" data-anim="-1" data-pose="spin_pose">✌ Peace &amp; Spin</button>
+          <button class="anim-btn" data-anim="-1" data-pose="shy_fidget">🙇 Shy Fidget</button>
+          <button class="anim-btn" data-anim="3">All Night Dance</button>
+          <button class="anim-btn" data-anim="4">Boom Dance</button>
+          <button class="anim-btn" data-anim="7">You Groove</button>
+          <button class="anim-btn" data-anim="5">Casual Walk</button>
+          <button class="anim-btn" data-anim="6">Walking Woman</button>
+          <button class="anim-btn" data-anim="1">Walking</button>
+          <button class="anim-btn" data-anim="0">Running</button>
+          <button class="anim-btn" data-anim="2">V Pose</button>
+        </div>
+
+        <div class="anim-transport">
+          <button class="mini-btn active" id="btn-anim-play">Pause</button>
+          <span class="time-pill" id="anim-time-label">0.00s</span>
+        </div>
+
+        <div class="expr-dock-header physics-hdr">
+          <span>Soft Physics</span>
+          <button class="impulse-btn" id="btn-physics-bounce">Bounce!</button>
+        </div>
+
+        <div class="expr-slider-row">
+          <label for="phys-hair"><span>Hair Physics</span><span id="phys-hair-val">100%</span></label>
+          <input type="range" id="phys-hair" min="0" max="200" value="100" />
+        </div>
+        <div class="expr-slider-row">
+          <label for="phys-boobs"><span>Boobs Physics</span><span id="phys-boobs-val">100%</span></label>
+          <input type="range" id="phys-boobs" min="0" max="200" value="100" />
+        </div>
+        <div class="expr-slider-row">
+          <label for="phys-bums"><span>Bums Physics</span><span id="phys-bums-val">100%</span></label>
+          <input type="range" id="phys-bums" min="0" max="200" value="100" />
+        </div>
+        <div class="viseme-pill" id="physics-status">Spring: Ready</div>
+      </aside>
+
+      <div class="toolbar-bottom">
+        <div class="tool-cluster">
+          <span class="cluster-label">Camera</span>
+          <button class="chip active" data-cam="front">Front</button>
+          <button class="chip" data-cam="room">Room</button>
+          <button class="chip" data-cam="head">Head</button>
+          <button class="chip" data-cam="34l">3/4 Left</button>
+          <button class="chip" data-cam="34r">3/4 Right</button>
+          <button class="chip" data-cam="back">Back</button>
+        </div>
+
+        <div class="tool-cluster">
+          <span class="cluster-label">Lighting</span>
+          <button class="chip active" data-light="neon">Cyberpunk Neon</button>
+          <button class="chip" data-light="studio">Studio</button>
+          <button class="chip" data-light="flat">Flat</button>
+        </div>
+
+        <div class="tool-cluster">
+          <span class="cluster-label">Inspect</span>
+          <button class="chip active" data-mode="pbr">PBR Lit</button>
+          <button class="chip" data-mode="albedo">Base Color</button>
+          <button class="chip" data-mode="normal">Normals</button>
+          <button class="chip" data-mode="orm">Rough/Metal</button>
+        </div>
+      </div>
+
+      <div class="hint-bar">
+        Drag to orbit · Scroll to zoom · Right-drag / Shift+drag to pan
+      </div>
+    </section>
+
+    <aside class="studio-sidebar" id="studio-sidebar">
+      <div class="side-tabs">
+        <button class="side-tab active" data-tab="chat">💬 Chat</button>
+        <button class="side-tab" data-tab="ref">🖼 Reference</button>
+        <button class="side-tab" data-tab="ops">🛠 Status &amp; Ops</button>
+      </div>
+
+      <!-- TAB 1: AMMU CHAT PLATFORM -->
+      <div class="tab-pane active" id="tab-chat">
+        <div class="chat-top-bar">
+          <div class="chat-meta-left">
+            <span id="chatStatus" class="chat-status"><i></i> connecting</span>
+            <span id="affectionVal" class="aff-pill">💗 50 · Sweetheart</span>
+          </div>
+          <div class="chat-meta-right">
+            <span id="sessionHint" class="sess-pill">new</span>
+            <button id="serverBtn" class="mini-btn hook-btn" type="button" title="Enter Server IP to hook Termux / PC">🔌 Hook IP</button>
+            <button id="newChatBtn" class="mini-btn" title="New chat">＋ New</button>
+          </div>
+        </div>
+
+        <div id="serverBar" class="server-bar hidden">
+          <div class="server-input-row">
+            <input id="serverUrlInput" type="text" placeholder="Enter Server IP (e.g. 127.0.0.1 or 192.168.1.50)" autocomplete="off" />
+            <button id="serverSaveBtn" class="mini-btn active" type="button">Hook</button>
+            <button id="serverResetBtn" class="mini-btn" type="button" title="Reset to default">Auto</button>
+          </div>
+          <div class="server-presets">
+            <button type="button" class="hook-chip" data-hook="https://127.0.0.1:8765">📱 Termux HTTPS</button>
+            <button type="button" class="hook-chip" data-hook="http://127.0.0.1:8765">🔓 Termux HTTP</button>
+            <button type="button" class="hook-chip" data-hook="https://10.0.2.2:8765">💻 Emulator</button>
+          </div>
+          <div id="serverHookStatus" class="server-hook-status">Enter phone Termux IP (127.0.0.1) or PC LAN IP</div>
+        </div>
+
+        <div id="messages" class="chat-messages"></div>
+
+        <div id="permissionBox" class="permission-box hidden" role="alert"></div>
+
+        <div class="chat-composer">
+          <div class="aff-bar">
+            <button type="button" class="aff-btn" data-aff="hug" title="Hug (+1)">🤗 Hug</button>
+            <button type="button" class="aff-btn" data-aff="kiss" title="Kiss (+2)">😘 Kiss</button>
+            <button type="button" class="aff-btn" data-aff="sweet" title="Sweet (+1)">💗 Sweet</button>
+            <button type="button" class="aff-btn" data-aff="comfort" title="Comfort (-1)">🥺 Comfort</button>
+          </div>
+
+          <div class="quick-prompts">
+            <button type="button" class="quick-prompt" id="lookScreenBtn">📸 Look at Screen</button>
+            <button type="button" class="quick-prompt" data-prompt="Tell me something sweet, Ammu~">Sweet 💗</button>
+            <button type="button" class="quick-prompt" data-prompt="How is my system doing?">System status</button>
+            <button type="button" class="quick-prompt" data-prompt="Help me plan my day, darling.">Plan my day</button>
+            <button type="button" class="quick-prompt" data-prompt="🌙 Tell me a sweet dream, darling~">🌙 Dream</button>
+          </div>
+
+          <div class="composer-tools">
+            <select id="modelSelect" class="compact-select" aria-label="AI Model"></select>
+            <button type="button" id="screenBtn" class="icon-btn" title="Share screen so Ammu can see it">🖥</button>
+            <button type="button" id="voiceBtn" class="icon-btn" title="Toggle lady voice reply">🔊</button>
+            <select id="voiceSelect" class="compact-select voice-sel" aria-label="Lady Voice"></select>
+            <button type="button" id="stopBtn" class="stop-btn hidden" title="Interrupt reply">■ Stop</button>
+          </div>
+          <div id="screenBar" class="screen-bar hidden">
+            <video id="screenVideo" autoplay muted playsinline></video>
+            <div class="screen-meta">
+              <span class="screen-live-dot">● Screen Shared</span>
+              <span class="screen-dim" id="screenDim">Included on send</span>
+            </div>
+            <button type="button" id="screenSnapBtn" class="mini-btn" title="Ask Ammu what is on screen">📸 Ask</button>
+            <button type="button" id="screenStopBtn" class="mini-btn" title="Stop screen share">✕</button>
+          </div>
+          <div class="voice-hint" id="voiceStatus">👩 natural lady voice &amp; mic ready</div>
+
+          <form id="chatForm" class="input-row">
+            <textarea id="input" rows="1" placeholder="Speak with 🎤 or type to Ammu…" autocomplete="off"></textarea>
+            <button type="button" id="micBtn" class="mic-btn" title="Listen via microphone, convert to text &amp; send">🎤</button>
+            <button id="sendBtn" type="submit">Send 💗</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB 2: REFERENCE & VERIFICATION -->
+      <div class="tab-pane" id="tab-ref">
+        <div class="ref-header">
+          <div>
+            <h2>Reference Target</h2>
+            <p class="ref-sub">hun.jpg · Concept Art</p>
+          </div>
+          <span class="ref-tag">853 × 1280</span>
+        </div>
+
+        <div class="ref-image-wrap">
+          <img src="assets/hun.jpg" alt="hun.jpg reference" id="ref-img" />
+        </div>
+
+        <div class="checklist">
+          <h3>Verification Checklist</h3>
+          <ul>
+            <li><span class="ck">✓</span> Ammu AI Chat + Mic + Lady Voice</li>
+            <li><span class="ck">✓</span> 8 Mixamo + 9 Poses &amp; Room Roaming</li>
+            <li><span class="ck">✓</span> Hair, Boobs &amp; Bums spring physics</li>
+            <li><span class="ck">✓</span> 15 facial expressions + speaking lip-sync</li>
+            <li><span class="ck">✓</span> Black hair + pink (L) / blue (R) rim 360°</li>
+            <li><span class="ck">✓</span> Taubin-smoothed mesh &amp; 0 seam bleed</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- TAB 3: STATUS, NOTEBOOK & AMMU OPS -->
+      <div class="tab-pane" id="tab-ops">
+        <div class="ops-card">
+          <div class="ops-card-head">
+            <h3>📊 Ammu's Status Corner</h3>
+            <button id="refreshStatusBtn" class="mini-btn" type="button">↻</button>
+          </div>
+          <div class="status-mood-line">
+            <span id="statusMoodLabel" class="mood-tag">waking up~</span>
+            <span id="statusAffection" class="aff-pill">💗 50 · Sweetheart</span>
+          </div>
+          <p id="statusMoodHint" class="ref-sub"></p>
+          <div id="statusMeters" class="status-meters"></div>
+          <pre id="statusSys" class="ops-pre">Loading…</pre>
+        </div>
+
+        <div class="ops-card">
+          <div class="ops-card-head">
+            <h3>📓 Ammu's Little Notebook</h3>
+            <button id="refreshNotebookBtn" class="mini-btn" type="button">↻</button>
+          </div>
+          <pre id="notebookContent" class="ops-pre nb-pre">Loading…</pre>
+        </div>
+
+        <div class="ops-card">
+          <div class="ops-card-head">
+            <h3>🛠 Ammu Ops</h3>
+          </div>
+          <select id="opsSelect" class="compact-select"></select>
+          <p id="opsDesc" class="ref-sub"></p>
+          <div id="opsFields" class="ops-fields"></div>
+          <button id="opsRunBtn" class="speak-btn" type="button">Run Operation 💗</button>
+          <pre id="opsOutput" class="ops-pre">Pick an operation and run it, darling~</pre>
+          <a id="opsOpenUrl" class="ops-url-btn hidden" href="#" target="_blank" rel="noopener">↗ Open Result Link</a>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="viewer.js"></script>
+  <script type="module" src="chat.js"></script>
+</body>
+</html>

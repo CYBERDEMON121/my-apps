@@ -1,0 +1,18 @@
+{
+  "name": "hateable memory",
+  "short_name": "hateable memory",
+  "description": "3D Cyber Demon Studio + Ammu AI Chat, Voice & Ops",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0b10",
+  "theme_color": "#0b0b10",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
