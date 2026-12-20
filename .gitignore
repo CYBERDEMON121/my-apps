@@ -1,0 +1,5 @@
+.DS_Store
+*.log
+/hateable-memory/android/.gradle/
+/hateable-memory/android/app/build/
+/hateable-memory/android/local.properties
